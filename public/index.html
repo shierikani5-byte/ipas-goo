@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>資格鉄道でGO！〜車掌と制限時間の鉄路〜</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Bar -->
+    <header class="top-header">
+      <div class="brand" id="btn-go-home" role="button" tabindex="0" title="駅ホーム（トップ）へ戻る">
+        <span id="brand-badge" class="brand-badge">72s EXPRESS</span>
+        <span id="brand-title" class="brand-title">資格鉄道でGO！</span>
+      </div>
+      <div class="header-actions">
+        <button id="btn-open-records-top" class="btn btn-ghost btn-sm" type="button">
+          📓 車掌の記録室 <span id="top-mistake-badge" class="badge-pill">0</span>
+        </button>
+        <button id="btn-sound-toggle" class="btn btn-ghost btn-sm" type="button" aria-pressed="true">
+          🔊 効果音 ON
+        </button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: HOME -->
+    <main id="screen-home" class="screen active">
+      <section class="hero-station">
+        <!-- Qualification Line Selector -->
+        <div class="exam-selector-wrap">
+          <div class="exam-selector-label">🚉 乗車する資格路線を選択してください</div>
+          <div id="exam-tabs" class="exam-tabs"></div>
+        </div>
+
+        <div class="station-sign">
+          <div class="station-line-color"></div>
+          <div class="station-sign-inner">
+            <span id="station-sub" class="station-sub">IT-PASSPORT RAILWAY / 合格ライン 60%</span>
+            <h1 id="station-title">ITパスポート試験</h1>
+            <p id="station-tagline" class="station-tagline"></p>
+            <div id="exam-spec-pills" class="exam-spec-pills"></div>
+          </div>
+        </div>
+
+        <div class="mode-grid">
+          <!-- Solo Mode Card -->
+          <article class="mode-card mode-solo">
+            <div class="mode-card-header">
+              <span class="mode-tag">SOLO DRIVE</span>
+              <h2>🚃 1人プレイ（単独運転）</h2>
+            </div>
+            <p class="mode-desc">
+              選択中の資格ルールで全問やりきる特訓モード。タイムオーバーは車掌が代打し、終点で合格基準未満なら現行犯逮捕！
+            </p>
+            <div class="course-buttons">
+              <button id="btn-solo-quick" class="btn btn-primary btn-course" type="button">
+                <span class="course-title">10問コース</span>
+                <span id="solo-quick-meta" class="course-meta">サクッと10駅</span>
+              </button>
+              <button id="btn-solo-full" class="btn btn-accent btn-course" type="button">
+                <span id="solo-full-title" class="course-title">100問の本番試験コース</span>
+                <span id="solo-full-meta" class="course-meta">本番時間完全準拠</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Online Multiplayer Card -->
+          <article class="mode-card mode-multi">
+            <div class="mode-card-header">
+              <span class="mode-tag tag-online">ONLINE BATTLE</span>
+              <h2>⚡ オンライン対戦（マルチプレイ）</h2>
+            </div>
+            <p class="mode-desc">
+              誰かが1問正解すると<strong>強制的に次の問題へ！</strong> 誤答はお手付き<strong>1回休み</strong>、全員ミスなら<strong>車掌アシスト</strong>発動。完走時のハイスコア者が勝者！
+            </p>
+
+            <div class="online-form">
+              <label class="field-label" for="input-player-name">運転士名（ニックネーム）</label>
+              <input id="input-player-name" class="text-input" type="text" maxlength="16" placeholder="例：新幹線タロウ" value="運転士" />
+
+              <div class="online-split">
+                <div class="online-box">
+                  <h3>選択中の資格で列車を編成</h3>
+                  <div class="course-buttons compact">
+                    <button id="btn-create-quick" class="btn btn-primary btn-sm" type="button">10問コースで作る</button>
+                    <button id="btn-create-full" class="btn btn-accent btn-sm" type="button">本番コースで作る</button>
+                  </div>
+                </div>
+                <div class="online-box">
+                  <h3>列車に乗り込む（参加）</h3>
+                  <div class="join-row">
+                    <input id="input-room-code" class="text-input code-input" type="text" maxlength="6" placeholder="コード入力" />
+                    <button id="btn-join-room" class="btn btn-secondary" type="button">乗車する</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="waiting-rooms-wrap">
+                <div class="waiting-rooms-head">
+                  <span>発車待ちのオンライン列車</span>
+                  <button id="btn-refresh-rooms" class="btn-link" type="button">↻ 更新</button>
+                </div>
+                <div id="waiting-rooms-list" class="waiting-rooms-list">
+                  <span class="muted">待機中の列車はありません</span>
+                </div>
+              </div>
+              <div id="online-error-box" class="error-banner hidden"></div>
+            </div>
+          </article>
+
+          <!-- Record Room Card -->
+          <article class="mode-card mode-records">
+            <div class="mode-card-header">
+              <span class="mode-tag tag-record">STUDY ARCHIVE</span>
+              <h2>📓 車掌の記録室</h2>
+            </div>
+            <p class="mode-desc">
+              全資格の間違えた問題・時間切れ問題を<strong>プレイ時間・解答秒数</strong>とともに自動保存。分野別分析、詳細解説、苦手問題だけの復習運転ができます。
+            </p>
+            <div id="home-record-summary" class="home-record-summary"></div>
+            <button id="btn-open-records-home" class="btn btn-secondary btn-block" type="button">
+              車掌の記録室を開く
+            </button>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- SCREEN 2: ONLINE LOBBY -->
+    <section id="screen-lobby" class="screen">
+      <div class="lobby-card">
+        <div class="lobby-header">
+          <div>
+            <span class="mode-tag tag-online">ONLINE LOBBY</span>
+            <h2>オンライン発車待合室</h2>
+          </div>
+          <button id="btn-leave-lobby" class="btn btn-ghost btn-sm" type="button">ホームへ戻る</button>
+        </div>
+
+        <div class="room-code-banner">
+          <div>
+            <span class="muted">合言葉（路線コード）を仲間に共有</span>
+            <div class="room-code-value" id="lobby-room-code">-----</div>
+          </div>
+          <button id="btn-copy-code" class="btn btn-secondary btn-sm" type="button">📋 コードをコピー</button>
+        </div>
+
+        <div class="lobby-course-bar">
+          <span>資格路線：</span>
+          <select id="lobby-exam-select" class="text-input lobby-select"></select>
+          <span id="lobby-exam-readonly" class="course-badge hidden"></span>
+        </div>
+
+        <div class="lobby-course-bar">
+          <span>走行コース：</span>
+          <div id="lobby-course-controls" class="course-switch">
+            <button id="btn-lobby-course-quick" class="btn btn-sm" type="button">10問コース</button>
+            <button id="btn-lobby-course-full" class="btn btn-sm" type="button">本番試験コース</button>
+          </div>
+          <span id="lobby-course-readonly" class="course-badge">10問コース</span>
+        </div>
+
+        <div class="lobby-players-section">
+          <h3>乗車中の運転士（最大6名）</h3>
+          <div id="lobby-players-list" class="lobby-players-list"></div>
+        </div>
+
+        <div class="conductor-inline-box">
+          <div class="conductor-mini-avatar">👮‍♂️</div>
+          <p id="lobby-conductor-line">車掌「全員揃ったか？ 遅れたやつはホームに置いていくぞ。準備ができたらホストが出発進行ボタンを押せ！」</p>
+        </div>
+
+        <div class="lobby-footer">
+          <button id="btn-start-online" class="btn btn-primary btn-lg" type="button">🚃 出発進行！（ゲーム開始）</button>
+          <p id="lobby-wait-msg" class="muted hidden">ホスト運転士が出発ボタンを押すのを待っています…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: TRAIN CAB GAMEPLAY -->
+    <section id="screen-game" class="screen">
+      <div class="cab-container">
+        <!-- Route Progress Bar -->
+        <div class="route-bar">
+          <div class="route-meta">
+            <span id="game-mode-badge" class="mode-tag">1人プレイ</span>
+            <span id="game-exam-badge" class="course-badge">ITパスポート</span>
+            <span id="game-course-badge" class="course-badge">10問コース</span>
+            <span id="game-station-label" class="station-progress-label">第 1 駅 / 10 駅</span>
+          </div>
+          <div class="route-track-wrap">
+            <div class="route-track">
+              <div id="route-train-marker" class="route-train-marker" style="left: 0%;">🚆</div>
+              <div id="route-fill" class="route-fill" style="width: 0%;"></div>
+            </div>
+            <span class="route-goal-flag">🏁 終点</span>
+          </div>
+        </div>
+
+        <!-- Multiplayer Roster Strip -->
+        <div id="multi-roster" class="multi-roster hidden"></div>
+
+        <!-- Main Cab Viewport -->
+        <div class="cab-window-row">
+          <div class="windshield" id="windshield">
+            <div class="sky-backdrop"></div>
+            <div class="horizon-city"></div>
+            <div class="railway-perspective">
+              <div class="rail rail-left"></div>
+              <div class="rail rail-right"></div>
+              <div class="sleepers" id="sleepers-layer"></div>
+              <div class="poles" id="poles-layer"></div>
+            </div>
+            <div class="station-approach-sign" id="station-approach-sign">
+              <span class="approach-sub">NEXT QUESTION</span>
+              <strong id="approach-title">第1駅</strong>
+            </div>
+
+            <!-- Cab Meters Overlay -->
+            <div class="cab-hud">
+              <div class="meter-card timer-card" id="timer-card">
+                <span id="timer-meter-label" class="meter-label">制限時間（本番基準72秒）</span>
+                <div class="timer-value-row">
+                  <span id="timer-seconds" class="timer-digits">72.0</span><span class="timer-unit">秒</span>
+                </div>
+                <div class="timer-gauge">
+                  <div id="timer-gauge-fill" class="timer-gauge-fill"></div>
+                </div>
+              </div>
+
+              <div class="meter-card accuracy-card" id="accuracy-card">
+                <span id="accuracy-meter-label" class="meter-label">正答率（60%未満で逮捕）</span>
+                <div class="accuracy-value-row">
+                  <span id="hud-accuracy" class="accuracy-digits">--%</span>
+                  <span id="hud-score" class="score-pill">0 pt</span>
+                </div>
+                <div class="accuracy-bar-wrap">
+                  <div id="pass-line-marker" class="pass-line" title="合格・非逮捕ライン"></div>
+                  <div id="accuracy-bar-fill" class="accuracy-bar-fill" style="width: 100%;"></div>
+                </div>
+                <span id="arrest-warning-text" class="arrest-warning hidden">⚠ 無免許運転逮捕圏内！</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Conductor Side Panel -->
+          <aside class="conductor-panel" id="conductor-panel">
+            <div class="conductor-header">
+              <span>車掌（無免許）</span>
+              <span id="conductor-mood-badge" class="mood-badge">監視中</span>
+            </div>
+            <div class="conductor-portrait" id="conductor-portrait">
+              <svg viewBox="0 0 120 120" class="conductor-svg" aria-hidden="true">
+                <circle cx="60" cy="60" r="56" fill="#1e293b" stroke="#38bdf8" stroke-width="3" />
+                <path d="M24 114 C24 88 38 80 60 80 C82 80 96 88 96 114 Z" fill="#0f172a" />
+                <path d="M52 80 L60 96 L68 80 Z" fill="#f8fafc" />
+                <path d="M58 86 L60 105 L62 86 Z" fill="#ef4444" />
+                <circle cx="60" cy="56" r="23" fill="#fed7aa" />
+                <path d="M33 43 L87 43 L82 24 L38 24 Z" fill="#1e3a8a" />
+                <rect x="35" y="40" width="50" height="5" rx="2" fill="#facc15" />
+                <path d="M31 45 Q60 52 89 45 L84 48 Q60 55 36 48 Z" fill="#020617" />
+                <circle cx="60" cy="32" r="4" fill="#facc15" />
+                <g class="conductor-eyes">
+                  <circle cx="51" cy="55" r="3" fill="#0f172a" />
+                  <circle cx="69" cy="55" r="3" fill="#0f172a" />
+                  <path d="M45 49 L56 51" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" />
+                  <path d="M64 51 L75 49" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" />
+                </g>
+                <path id="conductor-mouth" d="M52 66 Q60 70 68 65" fill="none" stroke="#9a3412" stroke-width="2.6" stroke-linecap="round" />
+              </svg>
+            </div>
+            <div class="conductor-speech-box">
+              <p id="conductor-speech">「よし運転士、制限時間内に答えろ。もたもたしてると俺が運転しちゃうぞ？」</p>
+            </div>
+            <div id="conductor-hint-box" class="conductor-hint-box hidden">
+              <span class="hint-title">💡 時たま車掌ヒント</span>
+              <p id="conductor-hint-text"></p>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Question & Master Controller -->
+        <div class="console-panel">
+          <div class="question-header">
+            <span id="q-category-badge" class="q-cat-badge">分野</span>
+            <span id="q-subcategory" class="q-subcat">小分類</span>
+            <span id="q-id-label" class="q-id-label">Q-S01</span>
+          </div>
+
+          <h2 id="question-text" class="question-text">問題を読み込み中…</h2>
+
+          <div id="penalty-lock-banner" class="penalty-lock-banner hidden">
+            ⛔ <strong>お手付き1回休み中！</strong> 次の駅まで操縦桿がロックされています…
+          </div>
+
+          <!-- Dynamically populated 4 or 5 choices -->
+          <div id="choices-grid" class="choices-grid"></div>
+        </div>
+
+        <!-- Intermission Overlay -->
+        <div id="intermission-panel" class="intermission-panel hidden">
+          <div class="intermission-card">
+            <div class="intermission-top">
+              <span id="intermission-badge" class="intermission-badge">正解！</span>
+              <span id="intermission-timer" class="intermission-timer">次の駅まで 5 秒</span>
+            </div>
+            <p id="intermission-roast" class="intermission-roast"></p>
+            <div class="intermission-answer-box">
+              <div class="correct-line">
+                <span class="correct-label">正解：</span>
+                <strong id="intermission-correct-choice"></strong>
+              </div>
+              <p id="intermission-brief" class="intermission-brief"></p>
+            </div>
+            <div class="intermission-actions">
+              <button id="btn-next-question" class="btn btn-primary" type="button">次の問題へ進む ➡</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: RESULT / TERMINAL STATION -->
+    <section id="screen-result" class="screen">
+      <div id="result-card" class="result-card">
+        <div id="result-siren" class="result-siren hidden">🚨 逮捕状執行中 🚨</div>
+        <h2 id="result-title">終点到着！</h2>
+        <p id="result-subtitle" class="result-subtitle"></p>
+
+        <div id="result-conductor-comment" class="conductor-inline-box">
+          <div class="conductor-mini-avatar">👮‍♂️</div>
+          <p id="result-conductor-text"></p>
+        </div>
+
+        <div id="result-stats-grid" class="result-stats-grid"></div>
+
+        <div id="result-standings-wrap" class="result-standings-wrap hidden">
+          <h3>🏆 オンライン最終順位</h3>
+          <div id="result-standings-list" class="result-standings-list"></div>
+        </div>
+
+        <div id="result-mistakes-wrap" class="result-mistakes-wrap hidden">
+          <h3>📝 今回のミス・タイムオーバー復習（車掌の記録室へ保存済み）</h3>
+          <div id="result-mistakes-list" class="result-mistakes-list"></div>
+        </div>
+
+        <div class="result-actions">
+          <button id="btn-result-records" class="btn btn-secondary" type="button">📓 車掌の記録室で詳しく復習</button>
+          <button id="btn-result-retry" class="btn btn-primary" type="button">🚃 もう一度出発する</button>
+          <button id="btn-result-home" class="btn btn-ghost" type="button">駅ホームへ戻る</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: CONDUCTOR'S RECORD ROOM -->
+    <section id="screen-records" class="screen">
+      <div class="records-container">
+        <div class="records-header">
+          <div>
+            <span class="mode-tag tag-record">CONDUCTOR'S ARCHIVE</span>
+            <h2>📓 車掌の記録室</h2>
+            <p class="muted">全資格の間違えた問題・時間切れ問題の履歴をプレイ時間とともに保存・分析・解説します。</p>
+          </div>
+          <div class="records-header-actions">
+            <button id="btn-revenge-drive" class="btn btn-accent" type="button">🔥 苦手問題だけで復習運転</button>
+            <button id="btn-records-back" class="btn btn-ghost" type="button">駅ホームへ戻る</button>
+          </div>
+        </div>
+
+        <div id="records-overview" class="records-overview"></div>
+
+        <div class="records-analysis-card">
+          <h3>📊 資格別・分野別分析 ＆ 解答ペース診断</h3>
+          <div id="records-category-bars" class="category-bars"></div>
+          <p id="records-conductor-advice" class="conductor-advice"></p>
+        </div>
+
+        <div class="records-filter-bar">
+          <div class="filter-group" id="records-exam-filters">
+            <button class="filter-chip active" data-exam-filter="all" type="button">全資格</button>
+            <button class="filter-chip" data-exam-filter="it_passport" type="button">ITパスポート</button>
+            <button class="filter-chip" data-exam-filter="kanken_pre2" type="button">漢検準2級</button>
+            <button class="filter-chip" data-exam-filter="otsu4" type="button">危険物乙4</button>
+            <button class="filter-chip" data-exam-filter="denki1" type="button">第一種電工</button>
+            <button class="filter-chip" data-exam-filter="denki2" type="button">第二種電工</button>
+          </div>
+          <div class="filter-group" id="records-type-filters">
+            <button class="filter-chip active" data-type-filter="all" type="button">すべて</button>
+            <button class="filter-chip" data-type-filter="wrong" type="button">誤答のみ</button>
+            <button class="filter-chip" data-type-filter="timeout" type="button">時間切れのみ</button>
+          </div>
+          <button id="btn-clear-records" class="btn btn-danger-ghost btn-sm" type="button">🗑 記録をリセット</button>
+        </div>
+
+        <div id="records-mistake-list" class="records-mistake-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="data/exams.js"></script>
+  <script src="data/questions.js"></script>
+  <script src="data/questions_kanken_pre2.js"></script>
+  <script src="data/questions_otsu4.js"></script>
+  <script src="data/questions_denki1.js"></script>
+  <script src="data/questions_denki2.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/records.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
